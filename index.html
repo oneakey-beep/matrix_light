@@ -484,7 +484,7 @@
   document.getElementById("cFull").addEventListener("change", function (e) { uni.uFull.value = e.target.checked ? 1 : 0; });
   document.getElementById("cRot").addEventListener("change", function (e) { controls.autoRotate = e.target.checked; });
 
-  var playing = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var playing = true;
   var btn = document.getElementById("btnPlay");
   function setBtn() { btn.textContent = playing ? "Pause" : "Abspielen"; }
   btn.addEventListener("click", function () { playing = !playing; setBtn(); });
