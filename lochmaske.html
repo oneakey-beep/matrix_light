@@ -115,8 +115,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
         <input id="rDot" type="range" min="3" max="60" step="1" value="22"></div>
       <div class="row"><label for="rStroke">Strichstärke Kabinett</label><output id="oStroke"></output>
         <input id="rStroke" type="range" min="0" max="10" step="0.5" value="3"></div>
-      <div class="row"><label for="sMode">Anordnung der Strings</label>
-        <select id="sMode"><option value="mask">Homogen über die Fläche (Strings hängen senkrecht in Löchern, Kabinette in der Mitte ihrer Strings)</option><option value="direct">Direkt unter dem Kabinett (6 × 6-Raster)</option></select></div>
+
       <div class="toggles">
         <label><input id="cLine" type="checkbox"> Verbindungslinien Kabinett → String</label>
         <label><input id="cCol" type="checkbox" checked> Farbe nach Kabinett</label>
@@ -146,7 +145,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     </fieldset>
   </section>
 
-  <p class="note">Zwei Anordnungen: „Homogen“ verteilt alle Strings gleichmäßig über die Kreisfläche (Sonnenblumen-Raster); die Strings hängen senkrecht ab, die Kabinette sitzen in der Mitte der ihnen zugeordneten Strings und wandern mit Radius, Kabinett- und Stringzahl. Gibt man mehr Strings ein, als die Kabinette fassen (36 je Kabinett), kommen automatisch Kabinette dazu. „Direkt unter dem Kabinett“: die Strings hängen im 6 × 6-Raster (83,3 mm) unter dem Kabinett. Der Radius bestimmt, über welche Kreisfläche die Kabinette gleichmäßig verteilt werden (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Die Strings werden gleichmäßig auf die Kabinette verteilt (höchstens 36 je Kabinett) und sitzen bei weniger als 36 möglichst weit auseinander. Ändern sich Radius, Kabinette oder Strings, werden alle Positionen neu berechnet. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (dann Radius vergrößern oder Kabinette reduzieren). „Kleinster Kabinettabstand“ ist der Abstand der Kabinettmitten (mindestens 50 cm nötig).</p>
+  <p class="note">Die Strings hängen senkrecht direkt am Kabinett (6 × 6-Raster, 83,3 mm), es gibt keine Lochmaske. Die Kabinette werden gleichmäßig über die Kreisfläche verteilt (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Ändert man die Stringzahl, passt sich die Kabinettzahl an (36 Strings je Kabinett) und alle Kabinette rücken neu; ändert man die Kabinettzahl, werden die Strings gleichmäßig auf sie verteilt und sitzen bei weniger als 36 möglichst weit auseinander. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (Radius vergrößern oder Kabinette reduzieren).</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -176,7 +175,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     }
     return out.map(function (q) { return pts[q]; });
   })();
-  var MODE = "mask";
+  var MODE = "direct";
   function holes(N, R) {
     var s = Math.sqrt(Math.PI * R * R / N), Rm = Math.max(R * 0.5, R - 0.35 * s), i, r;
     for (i = 0; i < N; i++) { r = Rm * Math.sqrt((i + 0.5) / N); LX[i] = r * Math.cos(i * GA); LZ[i] = r * Math.sin(i * GA); }
@@ -410,12 +409,12 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
 
   var cfg = { speed: 2 };
   var timer = null, setR, setK, setN;
-  document.getElementById("sMode").addEventListener("change", function (e) { MODE = e.target.value; recalc(); });
   var elR = document.getElementById("rR"), elK = document.getElementById("rK"), elN = document.getElementById("rN");
   function recalc() {
     var R = Math.min(RMAX, Math.max(0.5, parseFloat(elR.value))), K = Math.round(parseFloat(elK.value)), N = Math.round(parseFloat(elN.value));
     K = Math.max(1, Math.min(KMAX, K));
-    if (N > K * PERCAB) { if (lastTouched === "N") K = Math.min(KMAX, Math.ceil(N / PERCAB)); if (N > K * PERCAB) N = K * PERCAB; }
+    if (lastTouched === "N") K = Math.min(KMAX, Math.max(1, Math.ceil(N / PERCAB)));
+    if (N > K * PERCAB) { if (N > K * PERCAB) N = K * PERCAB; }
     if (N < 1) N = 1;
     applyLayout(N, K, R);
     setR(R); setK(K); setN(N, MAXN);
