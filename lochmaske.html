@@ -418,7 +418,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     if (N > K * PERCAB) { if (lastTouched === "N") K = Math.min(KMAX, Math.ceil(N / PERCAB)); if (N > K * PERCAB) N = K * PERCAB; }
     if (N < 1) N = 1;
     applyLayout(N, K, R);
-    setR(R); setK(K); setN(N, K * PERCAB);
+    setR(R); setK(K); setN(N, MAXN);
     drawPlan();
   }
   var lastTouched = "";
