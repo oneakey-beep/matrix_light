@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matrix Light Previs 15 Cabinets</title>
-<meta name="claude:search" content="Interaktive 3D-Previs einer LED-Installation aus hängenden Strings (Matrix Light). Regler für Radius (bis 4,25 m), Kabinette und Strings verteilen Löcher einer Kabinette gleichmäßig über eine Kreisfläche und ordnen sie farbig den Kabinetten zu. Dunkle Draufsicht links, 3D-Regenschauer rechts; ähnlich einem LED-Vorhang oder Light-Rain-Konfigurator.">
+<meta name="claude:search" content="Interaktive 3D-Previs einer LED-Installation aus hängenden Strings (Matrix Light). Regler für Durchmesser (bis 4,25 m), Kabinette und Strings verteilen Löcher einer Kabinette gleichmäßig über eine Kreisfläche und ordnen sie farbig den Kabinetten zu. Dunkle Draufsicht links, 3D-Regenschauer rechts; ähnlich einem LED-Vorhang oder Light-Rain-Konfigurator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
@@ -92,7 +92,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
       <div class="legend">
         <span><i style="background:#fff"></i>String (Farbe = Kabinett)</span>
         <span><i class="box"></i>Kabinett 0,5 × 0,5 m</span>
-        <span><i class="guide"></i>Kreis, Radius laut Regler</span>
+        <span><i class="guide"></i>Kreis, Durchmesser laut Regler</span>
       </div>
     </div>
     <div class="view">
@@ -105,8 +105,8 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
   <section class="controls">
     <fieldset>
       <legend>Fläche, Kabinette, Strings</legend>
-      <div class="row"><label for="rR">Radius der Fläche (max. 4,25 m)</label><output id="oR"></output>
-        <input id="rR" type="range" min="0.5" max="4.25" step="0.05" value="2.75"></div>
+      <div class="row"><label for="rR">Durchmesser der Fläche (max. 4,25 m)</label><output id="oR"></output>
+        <input id="rR" type="range" min="0.5" max="4.25" step="0.05" value="4.25"></div>
       <div class="row"><label for="rK">Anzahl Kabinette</label><output id="oK"></output>
         <input id="rK" type="range" min="1" max="100" step="1" value="15"></div>
       <div class="row"><label for="rN">Strings pro Kabinett (1–36)</label><output id="oN"></output>
@@ -146,7 +146,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     </fieldset>
   </section>
 
-  <p class="note">Die Strings hängen senkrecht direkt am Kabinett, ohne Lochmaske und ohne festes Raster: Innerhalb jedes Kabinetts (0,5 × 0,5 m) werden die Strings frei und möglichst gleichmäßig angeordnet. Die Kabinette werden im Sonnenblumen-Muster gleichmäßig über die Kreisfläche verteilt und auf Wunsch radial gedreht. Gesamtzahl = Kabinette × Strings pro Kabinett. Stehen Kabinette zu eng (ohne Drehung unter 0,5 m, gedreht unter 0,7 m), erscheint eine Warnung. Außerhalb der Kabinette gibt es keine Strings, bei großem Radius bleiben daher Lücken.</p>
+  <p class="note">Die Strings hängen senkrecht direkt am Kabinett, ohne Lochmaske und ohne festes Raster: Innerhalb jedes Kabinetts (0,5 × 0,5 m) werden die Strings frei und möglichst gleichmäßig angeordnet. Die Kabinette werden im Sonnenblumen-Muster gleichmäßig über die Kreisfläche verteilt und auf Wunsch radial gedreht. Gesamtzahl = Kabinette × Strings pro Kabinett. Stehen Kabinette zu eng (die Quadrate der Kabinette überlappen sich), erscheint eine Warnung. Außerhalb der Kabinette gibt es keine Strings, bei großem Durchmesser bleiben daher Lücken.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -154,7 +154,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
 <script>
 (function () {
   var CAB = 0.5, P = CAB / 6, LEN = 10, PIX_PER_STRING = Math.round(LEN / P);
-  var RMAX = 4.25, KMAX = 100, MAXN = 3600, PERCAB = 36, GA = Math.PI * (3 - Math.sqrt(5));
+  var RMAX = 2.125, KMAX = 100, MAXN = 3600, PERCAB = 36, GA = Math.PI * (3 - Math.sqrt(5));
 
   // ---------- Layout: Loecher (Sonnenblume), Zuordnung zu Kabinetten ----------
   var LX = new Float32Array(MAXN), LZ = new Float32Array(MAXN), LC = new Int16Array(MAXN);
@@ -200,6 +200,15 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     }
     return Rm;
   }
+  function sqOverlap(a, b) {
+    var h = CAB / 2, ax = [[Math.cos(a.a), Math.sin(a.a)], [-Math.sin(a.a), Math.cos(a.a)], [Math.cos(b.a), Math.sin(b.a)], [-Math.sin(b.a), Math.cos(b.a)]], k, e, d = [b.x - a.x, b.z - a.z];
+    for (k = 0; k < 4; k++) {
+      var u = ax[k], ra = h * (Math.abs(u[0] * ax[0][0] + u[1] * ax[0][1]) + Math.abs(u[0] * ax[1][0] + u[1] * ax[1][1]));
+      var rb = h * (Math.abs(u[0] * ax[2][0] + u[1] * ax[2][1]) + Math.abs(u[0] * ax[3][0] + u[1] * ax[3][1]));
+      if (Math.abs(d[0] * u[0] + d[1] * u[1]) >= ra + rb - 1e-9) return false;
+    }
+    return true;
+  }
   function stats(N, K) {
     var i, j, m, d, t, sum = 0, sq = 0, minD = 1e9, nn = new Float64Array(N);
     for (i = 0; i < N; i++) {
@@ -228,13 +237,14 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     document.getElementById("sPitch").textContent = fmt(info.pitch * 100, 1) + " cm";
     document.getElementById("sCv").textContent = fmt(info.minD * 100, 0) + " cm";
     document.getElementById("sPix").textContent = (N * PIX_PER_STRING).toLocaleString("de-DE");
-    document.getElementById("warn").textContent = info.minD < (ROT ? 0.707 : CAB) - 1e-6 ? "Kabinette überlappen (Abstand " + fmt(info.minD * 100, 0) + " cm)" : "";
+    var ov = 0, oi, oj; for (oi = 0; oi < K; oi++) for (oj = oi + 1; oj < K; oj++) if (sqOverlap(cabs[oi], cabs[oj])) ov++;
+    document.getElementById("warn").textContent = ov ? "Kabinette überlappen (" + ov + " Paare)" : "";
     if (onLayout) onLayout();
   }
 
   // ---------- Draufsicht (Canvas, zugleich Textur der Decke im 3D) ----------
   var plan = document.getElementById("plan"), pctx = plan.getContext("2d");
-  var SPAN = 2 * RMAX + 1.2, PX = 1360; plan.width = PX; plan.height = PX;
+  var SPAN = 2 * RMAX + 1.0, PX = 1360; plan.width = PX; plan.height = PX;
   var S = PX / SPAN;
   var st = { stroke: 3, dot: 22, col: true, line: false, cab: true, guide: true };
   var texture = null;
@@ -394,10 +404,10 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
   document.getElementById("cRotC").addEventListener("change", function (e) { ROT = e.target.checked; recalc(); });
   var elR = document.getElementById("rR"), elK = document.getElementById("rK"), elN = document.getElementById("rN");
   function recalc() {
-    var R = Math.min(RMAX, Math.max(0.5, parseFloat(elR.value))), K = Math.round(parseFloat(elK.value)), n = Math.round(parseFloat(elN.value));
+    var R = Math.min(RMAX, Math.max(0.25, parseFloat(elR.value) / 2)), K = Math.round(parseFloat(elK.value)), n = Math.round(parseFloat(elN.value));
     K = Math.max(1, Math.min(KMAX, K)); n = Math.max(1, Math.min(PERCAB, n));
     applyLayout(n * K, K, R);
-    setR(R); setK(K); setN(n);
+    setR(R * 2); setK(K); setN(n);
     drawPlan();
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(recalc, 100); }
@@ -425,7 +435,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     else fallback();
   }
   document.getElementById("btnJson").addEventListener("click", function (ev) {
-    var o = { radius_m: curR, strings: curN, cabinets: curK, cabinet_size_m: CAB, string_length_m: LEN, pixels_per_string: PIX_PER_STRING,
+    var o = { diameter_m: curR * 2, strings: curN, cabinets: curK, cabinet_size_m: CAB, string_length_m: LEN, pixels_per_string: PIX_PER_STRING,
       cabinet_positions_m: cabs.map(function (c, j) { return { id: j + 1, x: +c.x.toFixed(4), z: +c.z.toFixed(4), strings: c.n }; }), holes_m: [] };
     for (var q = 0; q < curN; q++) o.holes_m.push({ id: q + 1, cabinet: LC[q] + 1, x: +LX[q].toFixed(4), z: +LZ[q].toFixed(4) });
     copyOut(ev.currentTarget, JSON.stringify(o), "matrix_light_" + curN + "_strings_" + curK + "_cabinets_R" + curR.toFixed(2) + ".json", "application/json");
