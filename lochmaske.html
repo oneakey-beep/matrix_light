@@ -109,8 +109,8 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
         <input id="rR" type="range" min="0.5" max="4.25" step="0.05" value="2.75"></div>
       <div class="row"><label for="rK">Anzahl Kabinette</label><output id="oK"></output>
         <input id="rK" type="range" min="1" max="100" step="1" value="15"></div>
-      <div class="row"><label for="rN">Anzahl Strings (höchstens 36 je Kabinett)</label><output id="oN"></output>
-        <input id="rN" type="range" min="1" max="3600" step="1" value="540"></div>
+      <div class="row"><label for="rN">Strings pro Kabinett (1–36)</label><output id="oN"></output>
+        <input id="rN" type="range" min="1" max="36" step="1" value="9"></div>
       <div class="row"><label for="rDot">Punktgröße in der Draufsicht</label><output id="oDot"></output>
         <input id="rDot" type="range" min="3" max="60" step="1" value="22"></div>
       <div class="row"><label for="rStroke">Strichstärke Kabinett</label><output id="oStroke"></output>
@@ -145,7 +145,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     </fieldset>
   </section>
 
-  <p class="note">Die Strings hängen senkrecht direkt am Kabinett (6 × 6-Raster, 83,3 mm), es gibt keine Lochmaske. Die Kabinette werden gleichmäßig über die Kreisfläche verteilt (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Ändert man die Stringzahl, passt sich die Kabinettzahl an (36 Strings je Kabinett) und alle Kabinette rücken neu; ändert man die Kabinettzahl, werden die Strings gleichmäßig auf sie verteilt und sitzen bei weniger als 36 möglichst weit auseinander. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (Radius vergrößern oder Kabinette reduzieren).</p>
+  <p class="note">Die Strings hängen senkrecht direkt am Kabinett (6 × 6-Raster, 83,3 mm), es gibt keine Lochmaske. Die Kabinette werden gleichmäßig über die Kreisfläche verteilt (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Der Regler „Strings pro Kabinett“ wählt, wie viele der 36 Steckplätze belegt sind; sie sitzen möglichst weit auseinander im Kabinett. Gesamtzahl = Kabinette × Strings pro Kabinett. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (Radius vergrößern oder Kabinette reduzieren).</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -411,22 +411,16 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
   var timer = null, setR, setK, setN;
   var elR = document.getElementById("rR"), elK = document.getElementById("rK"), elN = document.getElementById("rN");
   function recalc() {
-    var R = Math.min(RMAX, Math.max(0.5, parseFloat(elR.value))), K = Math.round(parseFloat(elK.value)), N = Math.round(parseFloat(elN.value));
-    K = Math.max(1, Math.min(KMAX, K));
-    if (lastTouched === "N") K = Math.min(KMAX, Math.max(1, Math.ceil(N / PERCAB)));
-    if (N > K * PERCAB) { if (N > K * PERCAB) N = K * PERCAB; }
-    if (N < 1) N = 1;
-    applyLayout(N, K, R);
-    setR(R); setK(K); setN(N, MAXN);
+    var R = Math.min(RMAX, Math.max(0.5, parseFloat(elR.value))), K = Math.round(parseFloat(elK.value)), n = Math.round(parseFloat(elN.value));
+    K = Math.max(1, Math.min(KMAX, K)); n = Math.max(1, Math.min(PERCAB, n));
+    applyLayout(n * K, K, R);
+    setR(R); setK(K); setN(n);
     drawPlan();
   }
-  var lastTouched = "";
-  elN.addEventListener("input", function () { lastTouched = "N"; }); elK.addEventListener("input", function () { lastTouched = "K"; });
   function schedule() { clearTimeout(timer); timer = setTimeout(recalc, 100); }
   setR = bind("rR", "oR", "m", 1, 2, schedule);
   setK = bind("rK", "oK", "Kabinette", 1, 0, schedule);
   setN = bind("rN", "oN", "Strings", 1, 0, schedule);
-  document.getElementById("rNNum").addEventListener("input", function () { lastTouched = "N"; });
   clearTimeout(timer); recalc();
   bind("rTail", "oTail", "m", 1, 1, function (v) { uni.uT.value = v; });
   bind("rSpeed", "oSpeed", "m/s", 1, 1, function (v) { cfg.speed = v; });
