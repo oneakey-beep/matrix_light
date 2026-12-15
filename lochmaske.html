@@ -121,6 +121,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
         <label><input id="cCol" type="checkbox" checked> Farbe nach Kabinett</label>
         
         <label><input id="cCab" type="checkbox" checked> Kabinett-Umrisse</label>
+        <label><input id="cRotC" type="checkbox" checked> Kabinette radial drehen</label>
         <label><input id="cGuide" type="checkbox" checked> Kreis</label>
       </div>
       <div class="toggles">
@@ -145,7 +146,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     </fieldset>
   </section>
 
-  <p class="note">Die Strings hängen senkrecht direkt am Kabinett (6 × 6-Raster, 83,3 mm), es gibt keine Lochmaske. Die Kabinette werden gleichmäßig über die Kreisfläche verteilt (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Der Regler „Strings pro Kabinett“ wählt, wie viele der 36 Steckplätze belegt sind; sie sitzen möglichst weit auseinander im Kabinett. Gesamtzahl = Kabinette × Strings pro Kabinett. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (Radius vergrößern oder Kabinette reduzieren).</p>
+  <p class="note">Die Strings hängen senkrecht direkt am Kabinett, ohne Lochmaske und ohne festes Raster: Innerhalb jedes Kabinetts (0,5 × 0,5 m) werden die Strings frei und möglichst gleichmäßig angeordnet. Die Kabinette werden im Sonnenblumen-Muster gleichmäßig über die Kreisfläche verteilt und auf Wunsch radial gedreht. Gesamtzahl = Kabinette × Strings pro Kabinett. Stehen Kabinette zu eng (ohne Drehung unter 0,5 m, gedreht unter 0,7 m), erscheint eine Warnung. Außerhalb der Kabinette gibt es keine Strings, bei großem Radius bleiben daher Lücken.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -160,62 +161,42 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
   var cabs = [];            // {x, z, n}
   var info = { n: 0, k: 0, R: 0, pitch: 0, cv: 0, minD: 0, minN: 0, maxN: 0 };
 
-  // 36 Steckplaetze (6x6, Raster P) eines Kabinetts, geordnet nach "weitester Abstand", damit n < 36 Strings gleichmaessig im Kabinett sitzen
-  var SLOTS = (function () {
-    var pts = [], i, j, out = [], d, best, bi, md = new Float64Array(36).fill(1e9), c;
-    for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) pts.push([(i - 2.5) * P, (j - 2.5) * P]);
-    c = 14; out.push(c);
-    for (i = 0; i < 36; i++) md[i] = Math.hypot(pts[i][0] - pts[c][0], pts[i][1] - pts[c][1]);
-    md[c] = -1;
-    while (out.length < 36) {
-      best = -1; bi = -1;
-      for (i = 0; i < 36; i++) if (md[i] > best) { best = md[i]; bi = i; }
-      out.push(bi); md[bi] = -1;
-      for (i = 0; i < 36; i++) if (md[i] >= 0) { d = Math.hypot(pts[i][0] - pts[bi][0], pts[i][1] - pts[bi][1]); if (d < md[i]) md[i] = d; }
-    }
-    return out.map(function (q) { return pts[q]; });
-  })();
-  var MODE = "direct";
-  function holes(N, R) {
-    var s = Math.sqrt(Math.PI * R * R / N), Rm = Math.max(R * 0.5, R - 0.35 * s), i, r;
-    for (i = 0; i < N; i++) { r = Rm * Math.sqrt((i + 0.5) / N); LX[i] = r * Math.cos(i * GA); LZ[i] = r * Math.sin(i * GA); }
-    return Rm;
-  }
-  function assign(N, K, Rm) {                 // gleich grosse, zusammenhaengende Gruppen (Kapazitaets-k-Means)
-    var cx = new Float64Array(K), cz = new Float64Array(K), j, i, it, r, q;
-    for (j = 0; j < K; j++) { r = Rm * Math.sqrt((j + 0.5) / K); cx[j] = r * Math.cos(j * GA); cz[j] = r * Math.sin(j * GA); }
-    var cap = Math.ceil(N / K), NB = Math.ceil(2 * Rm * 100) + 40;
-    var key = new Uint16Array(N * K), cnt, order = new Uint32Array(N * K), a = new Int16Array(N), load = new Int32Array(K), sx, sz, d;
-    for (it = 0; it < 14; it++) {
-      cnt = new Uint32Array(NB + 2);
-      for (i = 0; i < N; i++) for (j = 0; j < K; j++) {
-        d = Math.sqrt((LX[i] - cx[j]) * (LX[i] - cx[j]) + (LZ[i] - cz[j]) * (LZ[i] - cz[j]));
-        q = Math.min(NB, Math.floor(d * 100)); key[i * K + j] = q; cnt[q + 1]++;
+  // Muster von n Strings innerhalb des Kabinetts (0,5 x 0,5 m): gegenseitige Abstossung -> moeglichst gleichmaessig, frei (kein Raster)
+  var patCache = {};
+  function pattern(n) {
+    if (patCache[n]) return patCache[n];
+    var h = CAB / 2 - 0.04, p = [], i, j, it, dx, dz, d2, f, fx, fz, step;
+    for (i = 0; i < n; i++) { var r = h * 1.15 * Math.sqrt((i + 0.5) / n); p.push([r * Math.cos(i * GA), r * Math.sin(i * GA)]); }
+    for (it = 0; it < 260 && n > 1; it++) {
+      step = 0.02 * (1 - it / 260) + 0.0015;
+      var F = p.map(function () { return [0, 0]; });
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+        dx = p[i][0] - p[j][0]; dz = p[i][1] - p[j][1]; d2 = dx * dx + dz * dz + 1e-6; f = 1 / (d2 * Math.sqrt(d2));
+        F[i][0] += dx * f; F[i][1] += dz * f; F[j][0] -= dx * f; F[j][1] -= dz * f;
       }
-      for (q = 1; q < cnt.length; q++) cnt[q] += cnt[q - 1];
-      for (q = 0; q < N * K; q++) order[cnt[key[q]]++] = q;
-      a.fill(-1); load.fill(0);
-      for (q = 0; q < N * K; q++) { i = (order[q] / K) | 0; j = order[q] - i * K; if (a[i] < 0 && load[j] < cap) { a[i] = j; load[j]++; } }
-      sx = new Float64Array(K); sz = new Float64Array(K);
-      for (i = 0; i < N; i++) { sx[a[i]] += LX[i]; sz[a[i]] += LZ[i]; }
-      for (j = 0; j < K; j++) if (load[j]) { cx[j] = sx[j] / load[j]; cz[j] = sz[j] / load[j]; }
+      for (i = 0; i < n; i++) {
+        fx = F[i][0]; fz = F[i][1]; var m = Math.hypot(fx, fz) || 1;
+        p[i][0] = Math.max(-h, Math.min(h, p[i][0] + step * fx / m * Math.min(1, m * 0.002)));
+        p[i][1] = Math.max(-h, Math.min(h, p[i][1] + step * fz / m * Math.min(1, m * 0.002)));
+      }
     }
-    cabs = [];
-    for (j = 0; j < K; j++) cabs.push({ x: cx[j], z: cz[j], n: load[j] });
-    for (i = 0; i < N; i++) LC[i] = a[i];
+    return (patCache[n] = p);
   }
+  var ROT = true;
   function layoutDirect(N, K, R) {          // Strings haengen senkrecht unter ihrem Kabinett
-    var Rm = Math.max(0, R - CAB / 2), j, r, n, q, base = Math.floor(N / K), extra = N - base * K, idx = 0;
-    var order = [], used = 0;
+    var Rm = Math.max(0, R - (ROT ? 0.36 : 0.25)), j, r, n, q, base = Math.floor(N / K), extra = N - base * K, idx = 0, ca, sa, pt, pp;
     cabs = [];
     for (j = 0; j < K; j++) {
       r = Rm * Math.sqrt((j + 0.5) / K);
-      cabs.push({ x: r * Math.cos(j * GA), z: r * Math.sin(j * GA), n: 0 });
+      var th = j * GA;
+      cabs.push({ x: r * Math.cos(th), z: r * Math.sin(th), n: 0, a: ROT ? th : 0 });
     }
-    // Zusatzstrings gleichmaessig auf die Kabinette verteilen (jedes (K/extra)-te Kabinett)
-    for (j = 0; j < K; j++) { n = base + (Math.floor((j + 1) * extra / K) - Math.floor(j * extra / K)); cabs[j].n = n; }
-    for (j = 0; j < K; j++) for (q = 0; q < cabs[j].n; q++) {
-      LX[idx] = cabs[j].x + SLOTS[q][0]; LZ[idx] = cabs[j].z + SLOTS[q][1]; LC[idx] = j; idx++;
+    for (j = 0; j < K; j++) cabs[j].n = base + (Math.floor((j + 1) * extra / K) - Math.floor(j * extra / K));
+    for (j = 0; j < K; j++) {
+      pp = pattern(cabs[j].n); ca = Math.cos(cabs[j].a); sa = Math.sin(cabs[j].a);
+      for (q = 0; q < cabs[j].n; q++) {
+        LX[idx] = cabs[j].x + pp[q][0] * ca - pp[q][1] * sa; LZ[idx] = cabs[j].z + pp[q][0] * sa + pp[q][1] * ca; LC[idx] = j; idx++;
+      }
     }
     return Rm;
   }
@@ -237,7 +218,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
   function fmt(v, d) { return v.toFixed(d).replace(".", ","); }
   var onLayout = null, curN = 0, curK = 0, curR = 2.75;
   function applyLayout(N, K, R) {
-    if (MODE === "mask") { assign(N, K, holes(N, R)); } else layoutDirect(N, K, R);
+    layoutDirect(N, K, R);
     stats(N, K);
     curN = N; curK = K; curR = R; info.n = N; info.k = K; info.R = R;
     document.getElementById("sStrings").textContent = N.toLocaleString("de-DE");
@@ -247,7 +228,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     document.getElementById("sPitch").textContent = fmt(info.pitch * 100, 1) + " cm";
     document.getElementById("sCv").textContent = fmt(info.minD * 100, 0) + " cm";
     document.getElementById("sPix").textContent = (N * PIX_PER_STRING).toLocaleString("de-DE");
-    document.getElementById("warn").textContent = info.minD < CAB - 1e-6 ? "Kabinette überlappen (Abstand " + fmt(info.minD * 100, 0) + " cm)" : "";
+    document.getElementById("warn").textContent = info.minD < (ROT ? 0.707 : CAB) - 1e-6 ? "Kabinette überlappen (Abstand " + fmt(info.minD * 100, 0) + " cm)" : "";
     if (onLayout) onLayout();
   }
 
@@ -272,10 +253,11 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
     if (st.cab) {
       pctx.lineWidth = st.stroke * 2;
       for (j = 0; j < curK; j++) {
-        c = cabs[j]; pctx.fillStyle = "rgba(7,10,11,0.8)";
-        pctx.fillRect((c.x - CAB / 2) * S, (c.z - CAB / 2) * S, CAB * S, CAB * S);
+        c = cabs[j]; pctx.save(); pctx.translate(c.x * S, c.z * S); pctx.rotate(c.a); pctx.fillStyle = "rgba(7,10,11,0.8)";
+        pctx.fillRect(-CAB / 2 * S, -CAB / 2 * S, CAB * S, CAB * S);
         pctx.strokeStyle = st.col ? colOf(j, 1) : "rgba(199,211,214,0.9)";
-        if (st.stroke > 0) pctx.strokeRect((c.x - CAB / 2) * S, (c.z - CAB / 2) * S, CAB * S, CAB * S);
+        if (st.stroke > 0) pctx.strokeRect(-CAB / 2 * S, -CAB / 2 * S, CAB * S, CAB * S);
+        pctx.restore();
       }
     }
     for (i = 0; i < curN; i++) {
@@ -409,6 +391,7 @@ select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d
 
   var cfg = { speed: 2 };
   var timer = null, setR, setK, setN;
+  document.getElementById("cRotC").addEventListener("change", function (e) { ROT = e.target.checked; recalc(); });
   var elR = document.getElementById("rR"), elK = document.getElementById("rK"), elN = document.getElementById("rN");
   function recalc() {
     var R = Math.min(RMAX, Math.max(0.5, parseFloat(elR.value))), K = Math.round(parseFloat(elK.value)), n = Math.round(parseFloat(elN.value));
