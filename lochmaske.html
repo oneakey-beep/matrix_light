@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matrix Light Previs 15 Cabinets</title>
-<meta name="claude:search" content="Interaktive 3D-Previs einer LED-Installation aus hängenden Strings (Matrix Light). Regler für Radius (bis 4,25 m), Kabinette und Strings verteilen Löcher einer Lochmaske gleichmäßig über eine Kreisfläche und ordnen sie farbig den Kabinetten zu. Dunkle Draufsicht links, 3D-Regenschauer rechts; ähnlich einem LED-Vorhang oder Light-Rain-Konfigurator.">
+<meta name="claude:search" content="Interaktive 3D-Previs einer LED-Installation aus hängenden Strings (Matrix Light). Regler für Radius (bis 4,25 m), Kabinette und Strings verteilen Löcher einer Kabinette gleichmäßig über eine Kreisfläche und ordnen sie farbig den Kabinetten zu. Dunkle Draufsicht links, 3D-Regenschauer rechts; ähnlich einem LED-Vorhang oder Light-Rain-Konfigurator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
@@ -70,26 +70,26 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Matrix Light P83, Lochmaske</h1>
+    <h1>Matrix Light P83, Strings unter Kabinetten</h1>
     <div class="sub">Innlights 3D Matrix Light · Kabinett 500 × 500 mm · bis 36 Strings je Kabinett · Strings 10 m, Pixelabstand 83,3 mm</div>
   </header>
 
   <section class="stats" aria-label="Kennzahlen">
-    <div class="stat"><b id="sStrings">–</b><span>Strings (Löcher in der Maske)</span></div>
+    <div class="stat"><b id="sStrings">–</b><span>Strings</span></div>
     <div class="stat"><b id="sCabs">–</b><span>Kabinette</span></div>
     <div class="stat"><b id="sPer">–</b><span>Strings je Kabinett</span></div>
     <div class="stat"><b id="sDia">–</b><span>Durchmesser Fläche</span></div>
-    <div class="stat"><b id="sPitch">–</b><span>Lochabstand (Mittel)</span></div>
-    <div class="stat"><b id="sCv">–</b><span>Ungleichmäßigkeit</span></div>
+    <div class="stat"><b id="sPitch">–</b><span>Abstand nächster String</span></div>
+    <div class="stat"><b id="sCv">–</b><span>Kleinster Kabinettabstand</span></div>
     <div class="stat"><b id="sPix">–</b><span>Pixel (10-m-Strings)</span></div>
   </section>
 
   <section class="views">
     <div class="view">
-      <h2>Draufsicht Lochmaske <span id="warn" style="font-size:12px;color:var(--red)"></span></h2>
-      <div class="frame"><canvas id="plan" aria-label="Draufsicht der Lochmaske mit Kabinetten und Strings"></canvas></div>
+      <h2>Draufsicht <span id="warn" style="font-size:12px;color:var(--red)"></span></h2>
+      <div class="frame"><canvas id="plan" aria-label="Draufsicht der Kabinette mit Kabinetten und Strings"></canvas></div>
       <div class="legend">
-        <span><i style="background:#fff"></i>Loch / String (Farbe = Kabinett)</span>
+        <span><i style="background:#fff"></i>String (Farbe = Kabinett)</span>
         <span><i class="box"></i>Kabinett 0,5 × 0,5 m</span>
         <span><i class="guide"></i>Kreis, Radius laut Regler</span>
       </div>
@@ -116,7 +116,7 @@
         <input id="rStroke" type="range" min="0" max="10" step="0.5" value="3"></div>
       <div class="toggles">
         <label><input id="cCol" type="checkbox" checked> Farbe nach Kabinett</label>
-        <label><input id="cLine" type="checkbox" checked> Verbindungslinien</label>
+        
         <label><input id="cCab" type="checkbox" checked> Kabinett-Umrisse</label>
         <label><input id="cGuide" type="checkbox" checked> Kreis</label>
       </div>
@@ -142,7 +142,7 @@
     </fieldset>
   </section>
 
-  <p class="note">Die Strings hängen in den Löchern einer Lochmaske, die Löcher sind gleichmäßig über die Kreisfläche verteilt (Sonnenblumen-Raster: jedes Loch bekommt dieselbe Fläche). Die Kabinette sitzen über der Maske, jedes versorgt einen zusammenhängenden Bereich mit gleich vielen Strings (höchstens 36). Ändern sich Radius, Kabinette oder Strings, werden Löcher und Kabinettpositionen neu berechnet. Wird die Kabinettzahl so klein, dass 36 Strings je Kabinett nicht reichen, sinkt die Stringzahl entsprechend. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung. „Ungleichmäßigkeit“ ist die Streuung der Lochabstände zum nächsten Nachbarn (kleiner ist gleichmäßiger).</p>
+  <p class="note">Die Strings hängen senkrecht direkt unter ihrem Kabinett, jeweils im 6 × 6-Raster (83,3 mm) des Kabinetts; es gibt keine Lochmaske. Der Radius bestimmt, über welche Kreisfläche die Kabinette gleichmäßig verteilt werden (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Die Strings werden gleichmäßig auf die Kabinette verteilt (höchstens 36 je Kabinett) und sitzen bei weniger als 36 möglichst weit auseinander. Ändern sich Radius, Kabinette oder Strings, werden alle Positionen neu berechnet. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (dann Radius vergrößern oder Kabinette reduzieren). „Kleinster Kabinettabstand“ ist der Abstand der Kabinettmitten (mindestens 50 cm nötig).</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -157,33 +157,35 @@
   var cabs = [];            // {x, z, n}
   var info = { n: 0, k: 0, R: 0, pitch: 0, cv: 0, minD: 0, minN: 0, maxN: 0 };
 
-  function holes(N, R) {
-    var s = Math.sqrt(Math.PI * R * R / N), Rm = Math.max(R * 0.5, R - 0.35 * s), i, r;
-    for (i = 0; i < N; i++) { r = Rm * Math.sqrt((i + 0.5) / N); LX[i] = r * Math.cos(i * GA); LZ[i] = r * Math.sin(i * GA); }
-    return Rm;
-  }
-  function assign(N, K, Rm) {                 // gleich grosse, zusammenhaengende Gruppen (Kapazitaets-k-Means)
-    var cx = new Float64Array(K), cz = new Float64Array(K), j, i, it, r;
-    for (j = 0; j < K; j++) { r = Rm * Math.sqrt((j + 0.5) / K); cx[j] = r * Math.cos(j * GA); cz[j] = r * Math.sin(j * GA); }
-    var cap = Math.ceil(N / K), BIN = 4000, NB = Math.ceil(2 * Rm * BIN / 1000) + 8;   // Zaehlsortierung in 1-mm-Stufen
-    var key = new Uint16Array(N * K), cnt, start, order = new Uint32Array(N * K), a = new Int16Array(N), load = new Int32Array(K), sx, sz, d;
-    for (it = 0; it < 14; it++) {
-      cnt = new Uint32Array(NB * 25 + 2);
-      for (i = 0; i < N; i++) for (j = 0; j < K; j++) {
-        d = Math.sqrt((LX[i] - cx[j]) * (LX[i] - cx[j]) + (LZ[i] - cz[j]) * (LZ[i] - cz[j]));
-        var q = Math.min(cnt.length - 2, Math.floor(d * 100)); key[i * K + j] = q; cnt[q + 1]++;   // 1-cm-Stufen
-      }
-      for (q = 1; q < cnt.length; q++) cnt[q] += cnt[q - 1];
-      for (q = 0; q < N * K; q++) order[cnt[key[q]]++] = q;
-      a.fill(-1); load.fill(0);
-      for (q = 0; q < N * K; q++) { i = (order[q] / K) | 0; j = order[q] - i * K; if (a[i] < 0 && load[j] < cap) { a[i] = j; load[j]++; } }
-      sx = new Float64Array(K); sz = new Float64Array(K);
-      for (i = 0; i < N; i++) { sx[a[i]] += LX[i]; sz[a[i]] += LZ[i]; }
-      for (j = 0; j < K; j++) if (load[j]) { cx[j] = sx[j] / load[j]; cz[j] = sz[j] / load[j]; }
+  // 36 Steckplaetze (6x6, Raster P) eines Kabinetts, geordnet nach "weitester Abstand", damit n < 36 Strings gleichmaessig im Kabinett sitzen
+  var SLOTS = (function () {
+    var pts = [], i, j, out = [], d, best, bi, md = new Float64Array(36).fill(1e9), c;
+    for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) pts.push([(i - 2.5) * P, (j - 2.5) * P]);
+    c = 14; out.push(c);
+    for (i = 0; i < 36; i++) md[i] = Math.hypot(pts[i][0] - pts[c][0], pts[i][1] - pts[c][1]);
+    md[c] = -1;
+    while (out.length < 36) {
+      best = -1; bi = -1;
+      for (i = 0; i < 36; i++) if (md[i] > best) { best = md[i]; bi = i; }
+      out.push(bi); md[bi] = -1;
+      for (i = 0; i < 36; i++) if (md[i] >= 0) { d = Math.hypot(pts[i][0] - pts[bi][0], pts[i][1] - pts[bi][1]); if (d < md[i]) md[i] = d; }
     }
+    return out.map(function (q) { return pts[q]; });
+  })();
+  function layoutDirect(N, K, R) {          // Strings haengen senkrecht unter ihrem Kabinett
+    var Rm = Math.max(0, R - CAB / 2), j, r, n, q, base = Math.floor(N / K), extra = N - base * K, idx = 0;
+    var order = [], used = 0;
     cabs = [];
-    for (j = 0; j < K; j++) cabs.push({ x: cx[j], z: cz[j], n: load[j] });
-    for (i = 0; i < N; i++) LC[i] = a[i];
+    for (j = 0; j < K; j++) {
+      r = Rm * Math.sqrt((j + 0.5) / K);
+      cabs.push({ x: r * Math.cos(j * GA), z: r * Math.sin(j * GA), n: 0 });
+    }
+    // Zusatzstrings gleichmaessig auf die Kabinette verteilen (jedes (K/extra)-te Kabinett)
+    for (j = 0; j < K; j++) { n = base + (Math.floor((j + 1) * extra / K) - Math.floor(j * extra / K)); cabs[j].n = n; }
+    for (j = 0; j < K; j++) for (q = 0; q < cabs[j].n; q++) {
+      LX[idx] = cabs[j].x + SLOTS[q][0]; LZ[idx] = cabs[j].z + SLOTS[q][1]; LC[idx] = j; idx++;
+    }
+    return Rm;
   }
   function stats(N, K) {
     var i, j, m, d, t, sum = 0, sq = 0, minD = 1e9, nn = new Float64Array(N);
@@ -203,14 +205,14 @@
   function fmt(v, d) { return v.toFixed(d).replace(".", ","); }
   var onLayout = null, curN = 0, curK = 0, curR = 2.75;
   function applyLayout(N, K, R) {
-    var Rm = holes(N, R); assign(N, K, Rm); stats(N, K);
+    layoutDirect(N, K, R); stats(N, K);
     curN = N; curK = K; curR = R; info.n = N; info.k = K; info.R = R;
     document.getElementById("sStrings").textContent = N.toLocaleString("de-DE");
     document.getElementById("sCabs").textContent = K;
     document.getElementById("sPer").textContent = info.minN === info.maxN ? String(info.minN) : info.minN + "–" + info.maxN;
     document.getElementById("sDia").textContent = fmt(2 * R, 2) + " m";
     document.getElementById("sPitch").textContent = fmt(info.pitch * 100, 1) + " cm";
-    document.getElementById("sCv").textContent = fmt(info.cv * 100, 1) + " %";
+    document.getElementById("sCv").textContent = fmt(info.minD * 100, 0) + " cm";
     document.getElementById("sPix").textContent = (N * PIX_PER_STRING).toLocaleString("de-DE");
     document.getElementById("warn").textContent = info.minD < CAB - 1e-6 ? "Kabinette überlappen (Abstand " + fmt(info.minD * 100, 0) + " cm)" : "";
     if (onLayout) onLayout();
@@ -220,7 +222,7 @@
   var plan = document.getElementById("plan"), pctx = plan.getContext("2d");
   var SPAN = 2 * RMAX + 1.2, PX = 1360; plan.width = PX; plan.height = PX;
   var S = PX / SPAN;
-  var st = { stroke: 3, dot: 22, col: true, line: true, cab: true, guide: true };
+  var st = { stroke: 3, dot: 22, col: true, line: false, cab: true, guide: true };
   var texture = null;
   function colOf(j, a) { return "hsla(" + ((j * 137.508) % 360).toFixed(1) + ",78%,62%," + a + ")"; }
   function drawPlan() {
@@ -278,7 +280,7 @@
   }
   bind("rStroke", "oStroke", "px", 1, 1, function (v) { st.stroke = v; drawPlan(); });
   bind("rDot", "oDot", "mm", 1, 0, function (v) { st.dot = v; drawPlan(); });
-  [["cCol", "col"], ["cLine", "line"], ["cCab", "cab"], ["cGuide", "guide"]].forEach(function (p) {
+  [["cCol", "col"], ["cCab", "cab"], ["cGuide", "guide"]].forEach(function (p) {
     document.getElementById(p[0]).addEventListener("change", function (e) { st[p[1]] = e.target.checked; drawPlan(); });
   });
 
