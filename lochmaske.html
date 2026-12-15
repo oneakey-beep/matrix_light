@@ -64,13 +64,14 @@
   button:hover { border-color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .note { color: var(--muted); font-size: 12px; max-width: 80ch; }
+select{width:100%;background:var(--panel);color:inherit;border:1px solid #2a3a3d;border-radius:6px;padding:6px;font:inherit}
 </style>
 
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Matrix Light P83, Strings unter Kabinetten</h1>
+    <h1>Matrix Light P83, Kabinette und Strings</h1>
     <div class="sub">Innlights 3D Matrix Light · Kabinett 500 × 500 mm · bis 36 Strings je Kabinett · Strings 10 m, Pixelabstand 83,3 mm</div>
   </header>
 
@@ -114,7 +115,10 @@
         <input id="rDot" type="range" min="3" max="60" step="1" value="22"></div>
       <div class="row"><label for="rStroke">Strichstärke Kabinett</label><output id="oStroke"></output>
         <input id="rStroke" type="range" min="0" max="10" step="0.5" value="3"></div>
+      <div class="row"><label for="sMode">Anordnung der Strings</label>
+        <select id="sMode"><option value="mask">Homogen über die Fläche (Strings hängen senkrecht in Löchern, Kabinette in der Mitte ihrer Strings)</option><option value="direct">Direkt unter dem Kabinett (6 × 6-Raster)</option></select></div>
       <div class="toggles">
+        <label><input id="cLine" type="checkbox"> Verbindungslinien Kabinett → String</label>
         <label><input id="cCol" type="checkbox" checked> Farbe nach Kabinett</label>
         
         <label><input id="cCab" type="checkbox" checked> Kabinett-Umrisse</label>
@@ -142,7 +146,7 @@
     </fieldset>
   </section>
 
-  <p class="note">Die Strings hängen senkrecht direkt unter ihrem Kabinett, jeweils im 6 × 6-Raster (83,3 mm) des Kabinetts; es gibt keine Lochmaske. Der Radius bestimmt, über welche Kreisfläche die Kabinette gleichmäßig verteilt werden (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Die Strings werden gleichmäßig auf die Kabinette verteilt (höchstens 36 je Kabinett) und sitzen bei weniger als 36 möglichst weit auseinander. Ändern sich Radius, Kabinette oder Strings, werden alle Positionen neu berechnet. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (dann Radius vergrößern oder Kabinette reduzieren). „Kleinster Kabinettabstand“ ist der Abstand der Kabinettmitten (mindestens 50 cm nötig).</p>
+  <p class="note">Zwei Anordnungen: „Homogen“ verteilt alle Strings gleichmäßig über die Kreisfläche (Sonnenblumen-Raster); die Strings hängen senkrecht ab, die Kabinette sitzen in der Mitte der ihnen zugeordneten Strings und wandern mit Radius, Kabinett- und Stringzahl. Gibt man mehr Strings ein, als die Kabinette fassen (36 je Kabinett), kommen automatisch Kabinette dazu. „Direkt unter dem Kabinett“: die Strings hängen im 6 × 6-Raster (83,3 mm) unter dem Kabinett. Der Radius bestimmt, über welche Kreisfläche die Kabinette gleichmäßig verteilt werden (Sonnenblumen-Raster, Kabinettmitte höchstens R − 0,25 m vom Zentrum). Die Strings werden gleichmäßig auf die Kabinette verteilt (höchstens 36 je Kabinett) und sitzen bei weniger als 36 möglichst weit auseinander. Ändern sich Radius, Kabinette oder Strings, werden alle Positionen neu berechnet. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung (dann Radius vergrößern oder Kabinette reduzieren). „Kleinster Kabinettabstand“ ist der Abstand der Kabinettmitten (mindestens 50 cm nötig).</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -172,6 +176,35 @@
     }
     return out.map(function (q) { return pts[q]; });
   })();
+  var MODE = "mask";
+  function holes(N, R) {
+    var s = Math.sqrt(Math.PI * R * R / N), Rm = Math.max(R * 0.5, R - 0.35 * s), i, r;
+    for (i = 0; i < N; i++) { r = Rm * Math.sqrt((i + 0.5) / N); LX[i] = r * Math.cos(i * GA); LZ[i] = r * Math.sin(i * GA); }
+    return Rm;
+  }
+  function assign(N, K, Rm) {                 // gleich grosse, zusammenhaengende Gruppen (Kapazitaets-k-Means)
+    var cx = new Float64Array(K), cz = new Float64Array(K), j, i, it, r, q;
+    for (j = 0; j < K; j++) { r = Rm * Math.sqrt((j + 0.5) / K); cx[j] = r * Math.cos(j * GA); cz[j] = r * Math.sin(j * GA); }
+    var cap = Math.ceil(N / K), NB = Math.ceil(2 * Rm * 100) + 40;
+    var key = new Uint16Array(N * K), cnt, order = new Uint32Array(N * K), a = new Int16Array(N), load = new Int32Array(K), sx, sz, d;
+    for (it = 0; it < 14; it++) {
+      cnt = new Uint32Array(NB + 2);
+      for (i = 0; i < N; i++) for (j = 0; j < K; j++) {
+        d = Math.sqrt((LX[i] - cx[j]) * (LX[i] - cx[j]) + (LZ[i] - cz[j]) * (LZ[i] - cz[j]));
+        q = Math.min(NB, Math.floor(d * 100)); key[i * K + j] = q; cnt[q + 1]++;
+      }
+      for (q = 1; q < cnt.length; q++) cnt[q] += cnt[q - 1];
+      for (q = 0; q < N * K; q++) order[cnt[key[q]]++] = q;
+      a.fill(-1); load.fill(0);
+      for (q = 0; q < N * K; q++) { i = (order[q] / K) | 0; j = order[q] - i * K; if (a[i] < 0 && load[j] < cap) { a[i] = j; load[j]++; } }
+      sx = new Float64Array(K); sz = new Float64Array(K);
+      for (i = 0; i < N; i++) { sx[a[i]] += LX[i]; sz[a[i]] += LZ[i]; }
+      for (j = 0; j < K; j++) if (load[j]) { cx[j] = sx[j] / load[j]; cz[j] = sz[j] / load[j]; }
+    }
+    cabs = [];
+    for (j = 0; j < K; j++) cabs.push({ x: cx[j], z: cz[j], n: load[j] });
+    for (i = 0; i < N; i++) LC[i] = a[i];
+  }
   function layoutDirect(N, K, R) {          // Strings haengen senkrecht unter ihrem Kabinett
     var Rm = Math.max(0, R - CAB / 2), j, r, n, q, base = Math.floor(N / K), extra = N - base * K, idx = 0;
     var order = [], used = 0;
@@ -205,7 +238,8 @@
   function fmt(v, d) { return v.toFixed(d).replace(".", ","); }
   var onLayout = null, curN = 0, curK = 0, curR = 2.75;
   function applyLayout(N, K, R) {
-    layoutDirect(N, K, R); stats(N, K);
+    if (MODE === "mask") { assign(N, K, holes(N, R)); } else layoutDirect(N, K, R);
+    stats(N, K);
     curN = N; curK = K; curR = R; info.n = N; info.k = K; info.R = R;
     document.getElementById("sStrings").textContent = N.toLocaleString("de-DE");
     document.getElementById("sCabs").textContent = K;
@@ -280,7 +314,7 @@
   }
   bind("rStroke", "oStroke", "px", 1, 1, function (v) { st.stroke = v; drawPlan(); });
   bind("rDot", "oDot", "mm", 1, 0, function (v) { st.dot = v; drawPlan(); });
-  [["cCol", "col"], ["cCab", "cab"], ["cGuide", "guide"]].forEach(function (p) {
+  [["cCol", "col"], ["cLine", "line"], ["cCab", "cab"], ["cGuide", "guide"]].forEach(function (p) {
     document.getElementById(p[0]).addEventListener("change", function (e) { st[p[1]] = e.target.checked; drawPlan(); });
   });
 
@@ -376,20 +410,24 @@
 
   var cfg = { speed: 2 };
   var timer = null, setR, setK, setN;
+  document.getElementById("sMode").addEventListener("change", function (e) { MODE = e.target.value; recalc(); });
   var elR = document.getElementById("rR"), elK = document.getElementById("rK"), elN = document.getElementById("rN");
   function recalc() {
     var R = Math.min(RMAX, Math.max(0.5, parseFloat(elR.value))), K = Math.round(parseFloat(elK.value)), N = Math.round(parseFloat(elN.value));
     K = Math.max(1, Math.min(KMAX, K));
-    if (N > K * PERCAB) N = K * PERCAB;
+    if (N > K * PERCAB) { if (lastTouched === "N") K = Math.min(KMAX, Math.ceil(N / PERCAB)); if (N > K * PERCAB) N = K * PERCAB; }
     if (N < 1) N = 1;
     applyLayout(N, K, R);
     setR(R); setK(K); setN(N, K * PERCAB);
     drawPlan();
   }
+  var lastTouched = "";
+  elN.addEventListener("input", function () { lastTouched = "N"; }); elK.addEventListener("input", function () { lastTouched = "K"; });
   function schedule() { clearTimeout(timer); timer = setTimeout(recalc, 100); }
   setR = bind("rR", "oR", "m", 1, 2, schedule);
   setK = bind("rK", "oK", "Kabinette", 1, 0, schedule);
   setN = bind("rN", "oN", "Strings", 1, 0, schedule);
+  document.getElementById("rNNum").addEventListener("input", function () { lastTouched = "N"; });
   clearTimeout(timer); recalc();
   bind("rTail", "oTail", "m", 1, 1, function (v) { uni.uT.value = v; });
   bind("rSpeed", "oSpeed", "m/s", 1, 1, function (v) { cfg.speed = v; });
