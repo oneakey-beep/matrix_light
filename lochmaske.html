@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matrix Light Previs 15 Cabinets</title>
+<meta name="claude:search" content="Interaktive 3D-Previs einer LED-Installation aus hängenden Strings (Matrix Light). Regler für Radius (bis 4,25 m), Kabinette und Strings verteilen Löcher einer Lochmaske gleichmäßig über eine Kreisfläche und ordnen sie farbig den Kabinetten zu. Dunkle Draufsicht links, 3D-Regenschauer rechts; ähnlich einem LED-Vorhang oder Light-Rain-Konfigurator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+  /* Layout: Kopfzeile mit Kennzahlen, darunter Draufsicht und 3D-Ansicht nebeneinander, Regler darunter.
+     Eine dunkle Ausfuehrung, weil die Previs ein LED-Raum ist. */
+  :root {
+    --bg: #0b0f10;
+    --panel: #11181a;
+    --line: #243033;
+    --fg: #e7eeee;
+    --muted: #8fa0a2;
+    --accent: #6fd3c0;
+    --red: #ff3b3b;
+    --cab: #c7d3d6;
+    --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 32px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+  .stat b { display: block; font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+  .view { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .view h2 { margin: 0; font-family: var(--font-display); font-size: 0.95rem; font-weight: 500; letter-spacing: 0.02em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .frame { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #070a0b; border-radius: 6px; overflow: hidden; }
+  .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; }
+  .legend i.box { border-radius: 2px; background: transparent; border: 2px solid var(--cab); }
+  .legend i.guide { background: transparent; border: 1.5px dashed var(--accent); }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+  fieldset { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  legend { font-family: var(--font-display); font-size: 0.95rem; padding: 0 6px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+  .row label { color: var(--fg); }
+  .row output { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 0; }
+  .num { width: 9ch; font: inherit; color: var(--fg); background: #0c1315; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; text-align: right; font-variant-numeric: tabular-nums; }
+  .num:focus-visible { border-color: var(--accent); }
+  .row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 0; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .toggles label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  button { font: inherit; color: var(--fg); background: #182225; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .note { color: var(--muted); font-size: 12px; max-width: 80ch; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Matrix Light P83, Lochmaske</h1>
+    <div class="sub">Innlights 3D Matrix Light · Kabinett 500 × 500 mm · bis 36 Strings je Kabinett · Strings 10 m, Pixelabstand 83,3 mm</div>
+  </header>
+
+  <section class="stats" aria-label="Kennzahlen">
+    <div class="stat"><b id="sStrings">–</b><span>Strings (Löcher in der Maske)</span></div>
+    <div class="stat"><b id="sCabs">–</b><span>Kabinette</span></div>
+    <div class="stat"><b id="sPer">–</b><span>Strings je Kabinett</span></div>
+    <div class="stat"><b id="sDia">–</b><span>Durchmesser Fläche</span></div>
+    <div class="stat"><b id="sPitch">–</b><span>Lochabstand (Mittel)</span></div>
+    <div class="stat"><b id="sCv">–</b><span>Ungleichmäßigkeit</span></div>
+    <div class="stat"><b id="sPix">–</b><span>Pixel (10-m-Strings)</span></div>
+  </section>
+
+  <section class="views">
+    <div class="view">
+      <h2>Draufsicht Lochmaske <span id="warn" style="font-size:12px;color:var(--red)"></span></h2>
+      <div class="frame"><canvas id="plan" aria-label="Draufsicht der Lochmaske mit Kabinetten und Strings"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#fff"></i>Loch / String (Farbe = Kabinett)</span>
+        <span><i class="box"></i>Kabinett 0,5 × 0,5 m</span>
+        <span><i class="guide"></i>Kreis, Radius laut Regler</span>
+      </div>
+    </div>
+    <div class="view">
+      <h2>Raumansicht, 10 m Strings <button id="btnPlay" type="button">Pause</button></h2>
+      <div class="frame" id="frame3d"><canvas id="gl" aria-label="3D-Ansicht mit Regenschauer"></canvas></div>
+      <div class="legend"><span>Ziehen: drehen · Scrollen: Zoom · Rechtsklick: verschieben</span></div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <fieldset>
+      <legend>Fläche, Kabinette, Strings</legend>
+      <div class="row"><label for="rR">Radius der Fläche (max. 4,25 m)</label><output id="oR"></output>
+        <input id="rR" type="range" min="0.5" max="4.25" step="0.05" value="2.75"></div>
+      <div class="row"><label for="rK">Anzahl Kabinette</label><output id="oK"></output>
+        <input id="rK" type="range" min="1" max="100" step="1" value="15"></div>
+      <div class="row"><label for="rN">Anzahl Strings (höchstens 36 je Kabinett)</label><output id="oN"></output>
+        <input id="rN" type="range" min="1" max="3600" step="1" value="540"></div>
+      <div class="row"><label for="rDot">Punktgröße in der Draufsicht</label><output id="oDot"></output>
+        <input id="rDot" type="range" min="3" max="60" step="1" value="22"></div>
+      <div class="row"><label for="rStroke">Strichstärke Kabinett</label><output id="oStroke"></output>
+        <input id="rStroke" type="range" min="0" max="10" step="0.5" value="3"></div>
+      <div class="toggles">
+        <label><input id="cCol" type="checkbox" checked> Farbe nach Kabinett</label>
+        <label><input id="cLine" type="checkbox" checked> Verbindungslinien</label>
+        <label><input id="cCab" type="checkbox" checked> Kabinett-Umrisse</label>
+        <label><input id="cGuide" type="checkbox" checked> Kreis</label>
+      </div>
+      <div class="toggles">
+        <button id="btnJson" type="button">JSON kopieren</button>
+        <button id="btnCsv" type="button">CSV kopieren (cm)</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Regenschauer</legend>
+      <div class="row"><label for="rSpeed">Fallgeschwindigkeit</label><output id="oSpeed"></output>
+        <input id="rSpeed" type="range" min="0.3" max="4" step="0.1" value="2"></div>
+      <div class="row"><label for="rTail">Tropfenlänge (kurz bis volle Stringlänge)</label><output id="oTail"></output>
+        <input id="rTail" type="range" min="0.2" max="10" step="0.1" value="10"></div>
+      <div class="row"><label for="rDens">Dichte</label><output id="oDens"></output>
+        <input id="rDens" type="range" min="0" max="1" step="0.01" value="1"></div>
+      <div class="row"><label for="rLed">LED-Größe</label><output id="oLed"></output>
+        <input id="rLed" type="range" min="15" max="120" step="1" value="50"></div>
+      <div class="row"><label for="rBright">Helligkeit</label><output id="oBright"></output>
+        <input id="rBright" type="range" min="0.2" max="3" step="0.05" value="1.5"></div>
+      <div class="toggles"><label><input id="cFull" type="checkbox"> Strings in ganzer Länge beleuchten</label>
+        <label><input id="cRot" type="checkbox" checked> Kamera dreht langsam</label></div>
+    </fieldset>
+  </section>
+
+  <p class="note">Die Strings hängen in den Löchern einer Lochmaske, die Löcher sind gleichmäßig über die Kreisfläche verteilt (Sonnenblumen-Raster: jedes Loch bekommt dieselbe Fläche). Die Kabinette sitzen über der Maske, jedes versorgt einen zusammenhängenden Bereich mit gleich vielen Strings (höchstens 36). Ändern sich Radius, Kabinette oder Strings, werden Löcher und Kabinettpositionen neu berechnet. Wird die Kabinettzahl so klein, dass 36 Strings je Kabinett nicht reichen, sinkt die Stringzahl entsprechend. Stehen Kabinette enger als 0,5 m beieinander, erscheint eine Warnung. „Ungleichmäßigkeit“ ist die Streuung der Lochabstände zum nächsten Nachbarn (kleiner ist gleichmäßiger).</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  var CAB = 0.5, P = CAB / 6, LEN = 10, PIX_PER_STRING = Math.round(LEN / P);
+  var RMAX = 4.25, KMAX = 100, MAXN = 3600, PERCAB = 36, GA = Math.PI * (3 - Math.sqrt(5));
+
+  // ---------- Layout: Loecher (Sonnenblume), Zuordnung zu Kabinetten ----------
+  var LX = new Float32Array(MAXN), LZ = new Float32Array(MAXN), LC = new Int16Array(MAXN);
+  var cabs = [];            // {x, z, n}
+  var info = { n: 0, k: 0, R: 0, pitch: 0, cv: 0, minD: 0, minN: 0, maxN: 0 };
+
+  function holes(N, R) {
+    var s = Math.sqrt(Math.PI * R * R / N), Rm = Math.max(R * 0.5, R - 0.35 * s), i, r;
+    for (i = 0; i < N; i++) { r = Rm * Math.sqrt((i + 0.5) / N); LX[i] = r * Math.cos(i * GA); LZ[i] = r * Math.sin(i * GA); }
+    return Rm;
+  }
+  function assign(N, K, Rm) {                 // gleich grosse, zusammenhaengende Gruppen (Kapazitaets-k-Means)
+    var cx = new Float64Array(K), cz = new Float64Array(K), j, i, it, r;
+    for (j = 0; j < K; j++) { r = Rm * Math.sqrt((j + 0.5) / K); cx[j] = r * Math.cos(j * GA); cz[j] = r * Math.sin(j * GA); }
+    var cap = Math.ceil(N / K), BIN = 4000, NB = Math.ceil(2 * Rm * BIN / 1000) + 8;   // Zaehlsortierung in 1-mm-Stufen
+    var key = new Uint16Array(N * K), cnt, start, order = new Uint32Array(N * K), a = new Int16Array(N), load = new Int32Array(K), sx, sz, d;
+    for (it = 0; it < 14; it++) {
+      cnt = new Uint32Array(NB * 25 + 2);
+      for (i = 0; i < N; i++) for (j = 0; j < K; j++) {
+        d = Math.sqrt((LX[i] - cx[j]) * (LX[i] - cx[j]) + (LZ[i] - cz[j]) * (LZ[i] - cz[j]));
+        var q = Math.min(cnt.length - 2, Math.floor(d * 100)); key[i * K + j] = q; cnt[q + 1]++;   // 1-cm-Stufen
+      }
+      for (q = 1; q < cnt.length; q++) cnt[q] += cnt[q - 1];
+      for (q = 0; q < N * K; q++) order[cnt[key[q]]++] = q;
+      a.fill(-1); load.fill(0);
+      for (q = 0; q < N * K; q++) { i = (order[q] / K) | 0; j = order[q] - i * K; if (a[i] < 0 && load[j] < cap) { a[i] = j; load[j]++; } }
+      sx = new Float64Array(K); sz = new Float64Array(K);
+      for (i = 0; i < N; i++) { sx[a[i]] += LX[i]; sz[a[i]] += LZ[i]; }
+      for (j = 0; j < K; j++) if (load[j]) { cx[j] = sx[j] / load[j]; cz[j] = sz[j] / load[j]; }
+    }
+    cabs = [];
+    for (j = 0; j < K; j++) cabs.push({ x: cx[j], z: cz[j], n: load[j] });
+    for (i = 0; i < N; i++) LC[i] = a[i];
+  }
+  function stats(N, K) {
+    var i, j, m, d, t, sum = 0, sq = 0, minD = 1e9, nn = new Float64Array(N);
+    for (i = 0; i < N; i++) {
+      m = 1e18;
+      for (j = 0; j < N; j++) if (j !== i) { d = (LX[i] - LX[j]) * (LX[i] - LX[j]) + (LZ[i] - LZ[j]) * (LZ[i] - LZ[j]); if (d < m) m = d; }
+      nn[i] = Math.sqrt(m); sum += nn[i];
+    }
+    var mean = N > 1 ? sum / N : 0;
+    for (i = 0; i < N; i++) sq += (nn[i] - mean) * (nn[i] - mean);
+    info.pitch = mean; info.cv = mean > 0 ? Math.sqrt(sq / N) / mean : 0;
+    for (i = 0; i < K; i++) for (j = i + 1; j < K; j++) { t = Math.hypot(cabs[i].x - cabs[j].x, cabs[i].z - cabs[j].z); if (t < minD) minD = t; }
+    info.minD = K > 1 ? minD : 9;
+    var mn = 1e9, mx = 0; cabs.forEach(function (c) { mn = Math.min(mn, c.n); mx = Math.max(mx, c.n); });
+    info.minN = mn; info.maxN = mx;
+  }
+  function fmt(v, d) { return v.toFixed(d).replace(".", ","); }
+  var onLayout = null, curN = 0, curK = 0, curR = 2.75;
+  function applyLayout(N, K, R) {
+    var Rm = holes(N, R); assign(N, K, Rm); stats(N, K);
+    curN = N; curK = K; curR = R; info.n = N; info.k = K; info.R = R;
+    document.getElementById("sStrings").textContent = N.toLocaleString("de-DE");
+    document.getElementById("sCabs").textContent = K;
+    document.getElementById("sPer").textContent = info.minN === info.maxN ? String(info.minN) : info.minN + "–" + info.maxN;
+    document.getElementById("sDia").textContent = fmt(2 * R, 2) + " m";
+    document.getElementById("sPitch").textContent = fmt(info.pitch * 100, 1) + " cm";
+    document.getElementById("sCv").textContent = fmt(info.cv * 100, 1) + " %";
+    document.getElementById("sPix").textContent = (N * PIX_PER_STRING).toLocaleString("de-DE");
+    document.getElementById("warn").textContent = info.minD < CAB - 1e-6 ? "Kabinette überlappen (Abstand " + fmt(info.minD * 100, 0) + " cm)" : "";
+    if (onLayout) onLayout();
+  }
+
+  // ---------- Draufsicht (Canvas, zugleich Textur der Decke im 3D) ----------
+  var plan = document.getElementById("plan"), pctx = plan.getContext("2d");
+  var SPAN = 2 * RMAX + 1.2, PX = 1360; plan.width = PX; plan.height = PX;
+  var S = PX / SPAN;
+  var st = { stroke: 3, dot: 22, col: true, line: true, cab: true, guide: true };
+  var texture = null;
+  function colOf(j, a) { return "hsla(" + ((j * 137.508) % 360).toFixed(1) + ",78%,62%," + a + ")"; }
+  function drawPlan() {
+    var i, j, c;
+    pctx.clearRect(0, 0, PX, PX);
+    pctx.save(); pctx.translate(PX / 2, PX / 2);
+    if (st.line) {
+      pctx.lineWidth = 1.5;
+      for (i = 0; i < curN; i++) {
+        c = cabs[LC[i]]; pctx.strokeStyle = st.col ? colOf(LC[i], 0.32) : "rgba(255,255,255,0.18)";
+        pctx.beginPath(); pctx.moveTo(c.x * S, c.z * S); pctx.lineTo(LX[i] * S, LZ[i] * S); pctx.stroke();
+      }
+    }
+    if (st.cab) {
+      pctx.lineWidth = st.stroke * 2;
+      for (j = 0; j < curK; j++) {
+        c = cabs[j]; pctx.fillStyle = "rgba(7,10,11,0.8)";
+        pctx.fillRect((c.x - CAB / 2) * S, (c.z - CAB / 2) * S, CAB * S, CAB * S);
+        pctx.strokeStyle = st.col ? colOf(j, 1) : "rgba(199,211,214,0.9)";
+        if (st.stroke > 0) pctx.strokeRect((c.x - CAB / 2) * S, (c.z - CAB / 2) * S, CAB * S, CAB * S);
+      }
+    }
+    for (i = 0; i < curN; i++) {
+      pctx.beginPath(); pctx.arc(LX[i] * S, LZ[i] * S, st.dot / 1000 * S, 0, 6.2832);
+      pctx.fillStyle = st.col ? colOf(LC[i], 1) : "#ffffff"; pctx.fill();
+    }
+    if (st.guide) {
+      pctx.setLineDash([14, 10]); pctx.lineWidth = 3; pctx.strokeStyle = "#6fd3c0";
+      pctx.beginPath(); pctx.arc(0, 0, curR * S, 0, 6.2832); pctx.stroke(); pctx.setLineDash([]);
+    }
+    pctx.restore();
+    if (texture) texture.needsUpdate = true;
+  }
+
+  // ---------- Regler ----------
+  function bind(id, outId, unit, sc, dec, apply) {
+    var el = document.getElementById(id), out = document.getElementById(outId);
+    var num = document.createElement("input"), suf = document.createElement("span");
+    num.type = "number"; num.className = "num"; num.id = id + "Num"; num.inputMode = "decimal";
+    num.min = String(parseFloat(el.min) * sc); num.max = String(parseFloat(el.max) * sc); num.step = String(parseFloat(el.step) * sc);
+    num.setAttribute("aria-label", document.querySelector('label[for="' + id + '"]').textContent);
+    out.textContent = ""; out.appendChild(num); out.appendChild(suf);
+    function show(v) { num.value = (v * sc).toFixed(dec); suf.textContent = " " + unit; }
+    function upd() { var v = parseFloat(el.value); show(v); apply(v); }
+    el.addEventListener("input", upd);
+    num.addEventListener("input", function () {
+      var t = parseFloat(String(num.value).replace(",", "."));
+      if (isNaN(t)) return;
+      t = Math.min(parseFloat(num.max), Math.max(parseFloat(num.min), t));
+      el.value = t / sc; apply(parseFloat(el.value));
+    });
+    num.addEventListener("change", function () { upd(); });
+    upd();
+    return function (v, max) { if (max !== undefined) { el.max = max; num.max = String(max * sc); } el.value = v; show(parseFloat(el.value)); };
+  }
+  bind("rStroke", "oStroke", "px", 1, 1, function (v) { st.stroke = v; drawPlan(); });
+  bind("rDot", "oDot", "mm", 1, 0, function (v) { st.dot = v; drawPlan(); });
+  [["cCol", "col"], ["cLine", "line"], ["cCab", "cab"], ["cGuide", "guide"]].forEach(function (p) {
+    document.getElementById(p[0]).addEventListener("change", function (e) { st[p[1]] = e.target.checked; drawPlan(); });
+  });
+
+  // ---------- 3D ----------
+  var frame = document.getElementById("frame3d"), canvas = document.getElementById("gl");
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x070a0b, 1);
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  camera.position.set(11, 2.4, 16);
+  var controls = new THREE.OrbitControls(camera, canvas);
+  controls.target.set(0, 5.2, 0); controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.98; controls.minDistance = 2; controls.maxDistance = 40; controls.autoRotateSpeed = 0.6; controls.autoRotate = true;
+  controls.update();
+
+  texture = new THREE.CanvasTexture(plan);
+  texture.flipY = false;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  var ceil = new THREE.Mesh(new THREE.PlaneGeometry(SPAN, SPAN),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = LEN + 0.002; scene.add(ceil);
+
+  var count = MAXN * PIX_PER_STRING;
+  var pos = new Float32Array(count * 3), seed = new Float32Array(count * 2), depth = new Float32Array(count), rnk = new Float32Array(count);
+  var k = 0, a, i, sd;
+  for (i = 0; i < MAXN; i++) {
+    sd = [Math.random() * 100, Math.random() * 100];
+    for (a = 0; a < PIX_PER_STRING; a++) {
+      pos[k * 3 + 1] = LEN - (a + 0.5) * P;
+      seed[k * 2] = sd[0]; seed[k * 2 + 1] = sd[1]; depth[k] = (a + 0.5) * P; rnk[k] = 1e9; k++;
+    }
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 2));
+  geo.setAttribute("aDepth", new THREE.BufferAttribute(depth, 1));
+  geo.setAttribute("aRank", new THREE.BufferAttribute(rnk, 1));
+  var uni = {
+    uS: { value: 0 }, uDensity: { value: 0.35 }, uSize: { value: 0.04 }, uBright: { value: 1 },
+    uScale: { value: 600 }, uL: { value: LEN }, uN: { value: 0 }, uT: { value: 2 }, uFull: { value: 0 }
+  };
+  onLayout = function () {
+    var q, w, kk, on, n = Math.max(curN, 0);
+    for (q = 0; q < MAXN; q++) {
+      on = q < n;
+      for (w = 0; w < PIX_PER_STRING; w++) { kk = q * PIX_PER_STRING + w; pos[kk * 3] = on ? LX[q] : 0; pos[kk * 3 + 2] = on ? LZ[q] : 0; rnk[kk] = on ? q : 1e9; }
+    }
+    geo.attributes.position.needsUpdate = true; geo.attributes.aRank.needsUpdate = true;
+    uni.uN.value = n;
+  };
+  var mat = new THREE.ShaderMaterial({
+    uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: [
+      "attribute vec2 aSeed; attribute float aDepth; attribute float aRank;",
+      "uniform float uS, uDensity, uSize, uBright, uScale, uL, uN, uT, uFull;",
+      "varying vec3 vCol;",
+      "float h(float n){ return fract(sin(n) * 43758.5453); }",
+      "void main(){",
+      "  if (aRank >= uN) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vCol = vec3(0.0); return; }",
+      "  float gap = mix(7.0, 0.5, uDensity);",
+      "  float Lc = uL * (1.0 + gap) + uT;",
+      "  float b = 0.0, hd = 0.0;",
+      "  for (int l = 0; l < 3; l++) {",
+      "    float fl = float(l);",
+      "    float hs = h(aSeed.x * 91.7 + aSeed.y * 17.3 + fl * 13.1);",
+      "    float sp = 0.8 + 0.4 * h(hs * 57.0 + fl * 3.7);",
+      "    float p = mod(uS * sp + hs * Lc, Lc);",
+      "    float d = p - aDepth;",
+      "    if (d >= 0.0 && d < uT) { b += pow(1.0 - d / uT, 1.6); hd += exp(-d / 0.10); }",
+      "  }",
+      "  b = min(b, 1.0); hd = min(hd, 1.0);",
+      "  if (uFull > 0.5) { b = 1.0; hd = 0.45; }",
+      "  vec3 col = mix(vec3(0.28, 0.95, 0.55), vec3(1.0), hd) * b * uBright * 0.55;",
+      "  col += vec3(0.006, 0.012, 0.010);",
+      "  vCol = col;",
+      "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
+      "  gl_Position = projectionMatrix * mv;",
+      "  gl_PointSize = max(1.0, uSize * uScale / -mv.z);",
+      "}"
+    ].join("\n"),
+    fragmentShader: [
+      "varying vec3 vCol;",
+      "void main(){",
+      "  float r = length(gl_PointCoord - 0.5);",
+      "  if (r > 0.5) discard;",
+      "  float a = smoothstep(0.5, 0.15, r);",
+      "  gl_FragColor = vec4(vCol * a, 1.0);",
+      "}"
+    ].join("\n")
+  });
+  var pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+
+  var cfg = { speed: 2 };
+  var timer = null, setR, setK, setN;
+  var elR = document.getElementById("rR"), elK = document.getElementById("rK"), elN = document.getElementById("rN");
+  function recalc() {
+    var R = Math.min(RMAX, Math.max(0.5, parseFloat(elR.value))), K = Math.round(parseFloat(elK.value)), N = Math.round(parseFloat(elN.value));
+    K = Math.max(1, Math.min(KMAX, K));
+    if (N > K * PERCAB) N = K * PERCAB;
+    if (N < 1) N = 1;
+    applyLayout(N, K, R);
+    setR(R); setK(K); setN(N, K * PERCAB);
+    drawPlan();
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(recalc, 100); }
+  setR = bind("rR", "oR", "m", 1, 2, schedule);
+  setK = bind("rK", "oK", "Kabinette", 1, 0, schedule);
+  setN = bind("rN", "oN", "Strings", 1, 0, schedule);
+  clearTimeout(timer); recalc();
+  bind("rTail", "oTail", "m", 1, 1, function (v) { uni.uT.value = v; });
+  bind("rSpeed", "oSpeed", "m/s", 1, 1, function (v) { cfg.speed = v; });
+  bind("rDens", "oDens", "%", 100, 0, function (v) { uni.uDensity.value = v; });
+  bind("rLed", "oLed", "mm", 1, 0, function (v) { uni.uSize.value = v / 1000; });
+  bind("rBright", "oBright", "%", 100, 0, function (v) { uni.uBright.value = v; });
+  document.getElementById("cFull").addEventListener("change", function (e) { uni.uFull.value = e.target.checked ? 1 : 0; });
+  document.getElementById("cRot").addEventListener("change", function (e) { controls.autoRotate = e.target.checked; });
+
+  // ---------- Export ----------
+  var toastT = null;
+  function toast(btnEl, msg) { var o = btnEl.getAttribute("data-l") || btnEl.textContent; btnEl.setAttribute("data-l", o); btnEl.textContent = msg; clearTimeout(toastT); toastT = setTimeout(function () { btnEl.textContent = o; }, 1800); }
+  function copyOut(btnEl, text, name, type) {      // Zwischenablage, sonst Download als Ersatz
+    function fallback() {
+      try { var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([text], { type: type })); a2.download = name;
+        document.body.appendChild(a2); a2.click(); setTimeout(function () { URL.revokeObjectURL(a2.href); a2.remove(); }, 500); toast(btnEl, "Datei geladen"); } catch (e) { toast(btnEl, "nicht möglich"); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(btnEl, "Kopiert (" + (text.length / 1024).toFixed(0) + " KB)"); }, fallback);
+    else fallback();
+  }
+  document.getElementById("btnJson").addEventListener("click", function (ev) {
+    var o = { radius_m: curR, strings: curN, cabinets: curK, cabinet_size_m: CAB, string_length_m: LEN, pixels_per_string: PIX_PER_STRING,
+      cabinet_positions_m: cabs.map(function (c, j) { return { id: j + 1, x: +c.x.toFixed(4), z: +c.z.toFixed(4), strings: c.n }; }), holes_m: [] };
+    for (var q = 0; q < curN; q++) o.holes_m.push({ id: q + 1, cabinet: LC[q] + 1, x: +LX[q].toFixed(4), z: +LZ[q].toFixed(4) });
+    copyOut(ev.currentTarget, JSON.stringify(o), "matrix_light_" + curN + "_strings_" + curK + "_cabinets_R" + curR.toFixed(2) + ".json", "application/json");
+  });
+  document.getElementById("btnCsv").addEventListener("click", function (ev) {
+    var t = "id;cabinet;x_cm;z_cm\n";
+    for (var q = 0; q < curN; q++) t += (q + 1) + ";" + (LC[q] + 1) + ";" + (LX[q] * 100).toFixed(1) + ";" + (LZ[q] * 100).toFixed(1) + "\n";
+    t += "\ncabinet;x_cm;z_cm;strings\n";
+    cabs.forEach(function (c, j) { t += (j + 1) + ";" + (c.x * 100).toFixed(1) + ";" + (c.z * 100).toFixed(1) + ";" + c.n + "\n"; });
+    copyOut(ev.currentTarget, t, "matrix_light_" + curN + "_strings_" + curK + "_cabinets_R" + curR.toFixed(2) + ".csv", "text/csv");
+  });
+
+  var playing = true;
+  var btn = document.getElementById("btnPlay");
+  function setBtn() { btn.textContent = playing ? "Pause" : "Abspielen"; }
+  btn.addEventListener("click", function () { playing = !playing; setBtn(); });
+  setBtn();
+
+  function resize() {
+    var w = frame.clientWidth, h = frame.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    uni.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(frame); else window.addEventListener("resize", resize);
+  resize();
+
+  var last = performance.now();
+  function loop(t) {
+    var dt = Math.min(0.1, (t - last) / 1000); last = t;
+    if (playing) uni.uS.value += dt * cfg.speed;
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.__previs = { applyLayout: applyLayout, info: info, cabs: function () { return cabs; }, LX: LX, LZ: LZ, LC: LC };
+})();
+</script>
+
+</body>
+</html>
